@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 
 This vignette shows you how to update the released version of your site to match the dev version of the site, so the first step is to ensure that the dev site looks the way that you want it.
 
-This site assumes that you're using a recent version of our recommended [pkgdown action](https://github.com/r-lib/actions/blob/HEAD/examples/pkgdown.yaml). If your workflow does not contain `workflow_dispatch`, you will need to update `.github/actions/pkgdown.yaml` by running `use_github_action("pkgdown")`.
+This vignette assumes that you're using a recent version of our recommended [pkgdown action](https://github.com/r-lib/actions/blob/v2/examples/pkgdown.yaml). If your workflow does not contain `workflow_dispatch`, you will need to update `.github/workflows/pkgdown.yaml` by running `usethis::use_github_action("pkgdown")`.
 
 ## Process
 
@@ -97,8 +97,8 @@ Make sure to commit these changes.
 Now you need to publish the site.
 First push your branch to GitHub:
 
-```{r}
-usethis:::git_push_first()
+```sh
+git push --set-upstream origin HEAD
 ```
 
 Then trigger the pkgdown workflow:
@@ -165,7 +165,6 @@ on:
   push:
     branches: [main, master]
   pull_request:
-    branches: [main, master]
   release:
     types: [published]
   workflow_dispatch:
@@ -173,20 +172,21 @@ on:
 <snip, snip>
 
       - name: Build site
-        run: Rscript -e 'pkgdown::build_site_github_pages(...)'
+        run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
+        shell: Rscript {0}
 
       - name: Deploy to GitHub pages 🚀
         if: github.event_name != 'pull_request'
-        uses: JamesIves/github-pages-deploy-action@4.1.4
+        uses: JamesIves/github-pages-deploy-action@d92aa235d04922e8f08b40ce78cc5442fcfbfa2f # v4.8.0
 
         <snip, snip>
 ```
 
 Altogether this means that we:
 
-* Build and deploy for pushes to `main`.
+* Build and deploy for pushes to `main` or `master`.
 
-* Build, but don't deploy, for pull requests against `main`.
+* Build, but don't deploy, for pull requests.
   This reveals any pkgdown errors, but ensures the live site isn't
   updated until the pull request is merged (because the code is
   pushed to `main`).
@@ -259,9 +259,8 @@ We can bring that into the current branch with:
 git checkout main -- vignettes/column-types.Rmd
 ```
 
-Commit and push this new branch to GitHub.
-`usethis::pr_push()` can be handy for this.
-Just don't bother opening a pull request (the branch will still be pushed).
+Commit and push this new branch to the GitHub repository that hosts your pkgdown workflow, for example with `git push --set-upstream origin HEAD` (assuming `origin` refers to that repository).
+You don't need to open a pull request.
 
 Now we will use the `workflow_dispatch` GHA trigger:
 
